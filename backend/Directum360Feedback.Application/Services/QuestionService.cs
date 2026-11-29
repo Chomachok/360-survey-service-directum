@@ -43,7 +43,7 @@ public class QuestionService(
         if (survey == null) throw new Exception("Survey not found");
         if (survey.Status != SurveyStatus.Draft)
         {
-            throw new ValidationException("Добавлять вопросы можно только в опросы со статусом \"Черновик\"");
+            throw new InvalidOperationException("Добавлять вопросы можно только в опросы со статусом \"Черновик\"");
         }
         var question = mapper.Map<SurveyQuestion>(dto);
         question.SurveyId = surveyId;
