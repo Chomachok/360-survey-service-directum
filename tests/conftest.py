@@ -1,10 +1,8 @@
-"""Фикстуры автотестов (общие для API и E2E): авторизация, фабрики, Playwright-хелперы."""
+"""Фикстуры автотестов: авторизация через Mailpit, фабрики опросов, автоочистка."""
 from __future__ import annotations
 
-import base64
-import json
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable, Iterator
+from typing import Any, Callable, Iterator
 
 import pytest
 import requests
@@ -15,7 +13,6 @@ from helpers import (
     MAILPIT_URL,
     RESPONDENT_EMAIL,
     SEED_EMPLOYEES,
-    WEB_BASE_URL,
     ApiClient,
     MailpitClient,
     choice_question_payload,
@@ -26,37 +23,11 @@ from helpers import (
     unique_suffix,
 )
 
-if TYPE_CHECKING:
-    from playwright.sync_api import Page
-
-
-# ---------------------------------------------------------------------------
-# Конфигурация pytest
-# ---------------------------------------------------------------------------
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption("--api-base", default=API_BASE_URL, help="базовый URL backend API")
     parser.addoption("--mailpit-base", default=MAILPIT_URL, help="базовый URL Mailpit API")
 
-
-def pytest_collection_modifyitems(config, items):
-    """E2E-тесты скипаются, если playwright не установлен.
-
-    Без этого pytest падал бы на collection при попытке импортировать
-    playwright-хелперы, и API-only прогон становился бы невозможен.
-    """
-    try:
-        import playwright  # noqa: F401
-    except ImportError:
-        skip_e2e = pytest.mark.skip(reason="playwright не установлен (pip install playwright)")
-        for item in items:
-            if "e2e" in item.keywords:
-                item.add_marker(skip_e2e)
-
-
-# ---------------------------------------------------------------------------
-# API: базовые URL и клиенты
-# ---------------------------------------------------------------------------
 
 @pytest.fixture(scope="session")
 def api_base_url(request: pytest.FixtureRequest) -> str:
@@ -90,10 +61,6 @@ def api(api_base_url: str, backend_available: None) -> ApiClient:
     client.close()
 
 
-# ---------------------------------------------------------------------------
-# API: авторизация через Mailpit
-# ---------------------------------------------------------------------------
-
 @pytest.fixture(scope="session")
 def login(api_base_url: str, backend_available: None, mailpit: MailpitClient) -> Callable[[str], str]:
     """Возвращает функцию login(email) -> JWT. Токены кэшируются на сессию."""
@@ -121,11 +88,13 @@ def login(api_base_url: str, backend_available: None, mailpit: MailpitClient) ->
 
 @pytest.fixture(scope="session")
 def admin_token(login: Callable[[str], str]) -> str:
+    """Системный администратор: права автора опросов и админ-панели."""
     return login(ADMIN_EMAIL)
 
 
 @pytest.fixture(scope="session")
 def respondent_token(login: Callable[[str], str]) -> str:
+    """Обычный респондент (Петров), без прав администратора."""
     return login(RESPONDENT_EMAIL)
 
 
@@ -145,6 +114,7 @@ def respondent_api(api_base_url: str, respondent_token: str) -> ApiClient:
 
 @pytest.fixture(scope="session")
 def ivanova_api(api_base_url: str, login: Callable[[str], str]) -> ApiClient:
+    """Клиент Ивановой: персональная ссылка привязана к конкретному оценщику."""
     client = ApiClient(api_base_url, token=login(SEED_EMPLOYEES["ivanova"]["email"]))
     yield client
     client.close()
@@ -152,14 +122,11 @@ def ivanova_api(api_base_url: str, login: Callable[[str], str]) -> ApiClient:
 
 @pytest.fixture(scope="session")
 def ivanov_api(api_base_url: str, login: Callable[[str], str]) -> ApiClient:
+    """Клиент Иванова: нужен для сценариев самооценки."""
     client = ApiClient(api_base_url, token=login(SEED_EMPLOYEES["ivanov"]["email"]))
     yield client
     client.close()
 
-
-# ---------------------------------------------------------------------------
-# API: фабрики сущностей
-# ---------------------------------------------------------------------------
 
 @dataclass
 class SurveySetup:
@@ -186,6 +153,7 @@ class SurveySetup:
         return self.assignments[0]["token"]
 
     def answers(self, **overrides: Any) -> list[dict]:
+        """Корректный набор ответов: выбор по обязательному вопросу + текст."""
         choice = self.choice_question
         text = self.text_question
         return [
@@ -207,7 +175,9 @@ class SurveyFactory:
         self.created_respondent_templates: list[int] = []
         self.created_employees: list[int] = []
 
+    # --- опросы ---
     def draft(self, **overrides: Any) -> dict:
+        """Черновик с будущей датой старта — гарантированно остаётся черновиком."""
         overrides.setdefault("title", f"Автотест {unique_suffix()}")
         response = self.client.post("/api/surveys", json=survey_payload(**overrides))
         assert response.status_code == 201, f"опрос не создан: {response.status_code} {response.text}"
@@ -223,6 +193,7 @@ class SurveyFactory:
         return response.json()
 
     def questions(self, survey_id: int) -> list[dict]:
+        """Актуальное состояние вопросов опроса (GET richer, чем ответ POST)."""
         response = self.client.get(f"/api/questions/surveys/{survey_id}")
         assert response.status_code == 200, f"список вопросов не получен: {response.text}"
         return response.json()
@@ -252,6 +223,7 @@ class SurveyFactory:
         publish: bool = True,
         **survey_overrides: Any,
     ) -> SurveySetup:
+        """Опрос «как в жизни»: обязательный вопрос с вариантами, текстовый, матрица, публикация."""
         survey = self.draft(**survey_overrides)
         survey_id = survey["id"]
         self.add_question(survey_id, **choice_question_payload(required=True, order=1))
@@ -269,6 +241,7 @@ class SurveyFactory:
             assignments=assignments,
         )
 
+    # --- шаблоны ---
     def survey_template(self, **overrides: Any) -> dict:
         payload: dict[str, Any] = {
             "name": f"Автотест шаблон {unique_suffix()}",
@@ -328,6 +301,8 @@ class SurveyFactory:
         return employee
 
     def cleanup(self) -> None:
+        """Best-effort очистка. Опросы, по которым есть ответы, удалить нельзя (см. SURV-10),
+        поэтому о неотмытых хвостах сообщаем в логе, а не молчим."""
         for survey_id in self.created_surveys:
             response = self.client.delete(f"/api/surveys/{survey_id}")
             if response.status_code not in (204, 404):
@@ -340,6 +315,7 @@ class SurveyFactory:
         for template_id in self.created_respondent_templates:
             self.client.delete(f"/api/respondent-templates/{template_id}")
         for employee_id in self.created_employees:
+            # У /api/employees нет DELETE — вычищаем через админ-панель.
             self.client.delete(f"/admin-panel/employees/delete/{employee_id}")
 
 
@@ -352,158 +328,5 @@ def surveys(admin_api: ApiClient) -> SurveyFactory:
 
 @pytest.fixture
 def ready_survey(surveys: SurveyFactory) -> SurveySetup:
+    """Опубликованный опрос с вопросами и одной строкой матрицы (Петров → Иванов)."""
     return surveys.ready_survey()
-
-
-# ---------------------------------------------------------------------------
-# Playwright-хелперы (только для E2E)
-# ---------------------------------------------------------------------------
-
-DISABLE_ANIMATIONS_INIT = """
-(() => {
-    const style = document.createElement('style');
-    style.setAttribute('data-test', 'disable-animations');
-    style.textContent = `
-        *, *::before, *::after {
-            animation-duration: 0s !important;
-            animation-delay: 0s !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0s !important;
-            transition-delay: 0s !important;
-            scroll-behavior: auto !important;
-        }
-    `;
-    document.documentElement.appendChild(style);
-})();
-"""
-
-
-def stabilize_page(page: "Page") -> None:
-    """Гасит CSS-анимации и транзишены до первого рендера страницы.
-
-    Без этого Playwright ловит 'element is not stable' на опциях react-select:
-    форма матрицы анимируется (animate-fadeInUp), меню следует за триггером,
-    bbox опции всё время меняется. Вызывать сразу после new_page().
-    """
-    page.add_init_script(DISABLE_ANIMATIONS_INIT)
-
-
-def jwt_claims(token: str) -> dict:
-    """Декодирует payload JWT без проверки подписи (только для тестов)."""
-    _, payload, _ = token.split(".")
-    padded = payload + "=" * (-len(payload) % 4)
-    return json.loads(base64.urlsafe_b64decode(padded))
-
-
-def switch_to_list_view(page: "Page") -> None:
-    """Переключает матрицу в режим списка (toggle role='switch')."""
-    from playwright.sync_api import expect  # ленивый импорт
-
-    toggle = page.locator("button[role='switch']").first
-    if toggle.get_attribute("aria-checked") == "true":
-        toggle.click()
-    # ждём, пока в DOM появится форма списка (combobox'ы)
-    expect(page.get_by_placeholder("Выберите сотрудника").first).to_be_visible(timeout=10_000)
-
-
-def matrix_list_mode(page: "Page") -> None:
-    """Синоним switch_to_list_view — оставлен для читаемости тестов матрицы."""
-    switch_to_list_view(page)
-
-
-def pick_employee(page: "Page", name: str, index: int) -> None:
-    """Выбирает сотрудника в react-select по имени.
-
-    index — 1-based номер combobox'а на странице (1 = «Кого оценивают»,
-    2 = «Кто оценивает» в режиме списка матрицы).
-
-    Клик по опции откладывается до стабилизации её bbox между двумя
-    animation frames: react-select перерисовывает список после ввода,
-    и без этого Playwright ретраит клик 30 секунд и падает.
-    """
-    from playwright.sync_api import expect  # ленивый импорт
-
-    combobox = page.get_by_role("combobox").nth(index - 1)
-    combobox.click()
-
-    option = page.get_by_role("option", name=name, exact=True)
-    option.wait_for(state="visible", timeout=10_000)
-
-    page.wait_for_function(
-        """(name) => {
-            const el = [...document.querySelectorAll('[role=option]')]
-                .find(o => o.getAttribute('aria-label') === name);
-            if (!el) return false;
-            const r1 = el.getBoundingClientRect();
-            return new Promise(resolve => requestAnimationFrame(() => {
-                const r2 = el.getBoundingClientRect();
-                resolve(
-                    r1.top === r2.top && r1.left === r2.left &&
-                    r1.width === r2.width && r1.height === r2.height
-                );
-            }));
-        }""",
-        arg=name,
-        timeout=10_000,
-    )
-    option.click()
-
-@pytest.fixture
-def admin_page(browser, admin_token) -> Iterator["Page"]:
-    """Авторизованный админ в отдельном контексте с погашенными анимациями."""
-    context = browser.new_context(reduced_motion="reduce")
-    page = context.new_page()
-    stabilize_page(page)
-    page.goto(f"{WEB_BASE_URL}/login")
-    page.evaluate(
-        """([token, name, email]) => {
-            localStorage.setItem('authToken', token);
-            localStorage.setItem('userName', name);
-            localStorage.setItem('userEmail', email);
-            localStorage.setItem('isAdmin', 'true');
-        }""",
-        [admin_token, SEED_EMPLOYEES["sysadmin"]["fullName"], ADMIN_EMAIL],
-    )
-    page.goto(f"{WEB_BASE_URL}/")
-    yield page
-    context.close()
-
-
-@pytest.fixture
-def future_dates():
-    """Пара дат для <input type='datetime-local'> — обе в будущем."""
-    from datetime import timedelta
-    start = now_utc() + timedelta(days=1)
-    end = start + timedelta(days=30)
-    return (
-        start.strftime("%Y-%m-%dT%H:%M"),
-        end.strftime("%Y-%m-%dT%H:%M"),
-    )
-
-
-@pytest.fixture
-def created_survey_ids(admin_api):
-    """Список id для автоочистки опросов, созданных через UI."""
-    ids: list[int] = []
-    yield ids
-    for sid in ids:
-        try:
-            admin_api.delete(f"/api/surveys/{sid}")
-        except Exception:
-            pass
-
-
-@pytest.fixture
-def unique_title():
-    def _make(prefix: str) -> str:
-        return f"{prefix} {unique_suffix()}"
-    return _make
-
-
-@pytest.fixture
-def toast(admin_page):
-    """Ждёт появления тоста с указанным текстом в админской сессии."""
-    from playwright.sync_api import expect
-    def _wait(text: str, timeout: int = 10_000) -> None:
-        expect(admin_page.get_by_text(text, exact=False).first).to_be_visible(timeout=timeout)
-    return _wait
