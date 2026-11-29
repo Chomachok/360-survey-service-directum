@@ -13,6 +13,7 @@ import { reactSelectStyles } from '../styles/reactSelectStyles'
 import { SurveyMatrix } from '../components/MatrixGrid'
 import LogoLoader from '../components/LogoLoader'
 import EmployeeSelect, { toEmployeeOptions } from '../components/EmployeeSelect'
+import { filterAfterMinLength } from '../utils/reactSelect'
 
 export default function Matrix() {
   const { id } = useParams<{ id: string }>()
@@ -231,6 +232,7 @@ export default function Matrix() {
               placeholder="Выберите шаблон"
               isClearable
               isSearchable
+              filterOption={filterAfterMinLength}
               styles={reactSelectStyles}
               menuPortalTarget={document.body}
               menuPosition="fixed"
@@ -298,6 +300,7 @@ export default function Matrix() {
                       placeholder="Выберите сотрудника"
                       isClearable
                       isSearchable
+                      filterOption={filterAfterMinLength}
                       isDisabled={!isDraft}
                     />
                   </div>
@@ -313,6 +316,7 @@ export default function Matrix() {
                       placeholder="Выберите сотрудника"
                       isClearable
                       isSearchable
+                      filterOption={filterAfterMinLength}
                       isDisabled={!isDraft || !targetId}
                     />
                   </div>

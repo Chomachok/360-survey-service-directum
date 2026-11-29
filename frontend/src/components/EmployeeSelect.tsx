@@ -1,5 +1,5 @@
 import Select, { components } from 'react-select'
-import type { OptionProps, SingleValue } from 'react-select'
+import type { OptionProps, SingleValue, Props as SelectProps } from 'react-select'
 import type { Employee } from '../types'
 import { reactSelectStyles } from '../styles/reactSelectStyles'
 
@@ -20,6 +20,8 @@ interface EmployeeSelectProps {
   autoFocus?: boolean
   openMenuOnFocus?: boolean
   compact?: boolean
+  filterOption?: SelectProps<EmployeeOption, false>['filterOption']
+  components?: SelectProps<EmployeeOption, false>['components']
 }
 
 function EmployeeOptionRow(props: OptionProps<EmployeeOption, false>) {
@@ -56,11 +58,15 @@ function EmployeeOptionRow(props: OptionProps<EmployeeOption, false>) {
 export const toEmployeeOptions = (employees: Employee[] = []): EmployeeOption[] =>
   employees.map((employee) => ({ value: employee.id, label: employee.fullName, email: employee.email }))
 
-export default function EmployeeSelect({ compact = false, ...props }: EmployeeSelectProps) {
+export default function EmployeeSelect({
+  compact = false,
+  components: outerComponents,
+  ...props
+}: EmployeeSelectProps) {
   return (
     <Select<EmployeeOption, false>
       {...props}
-      components={{ Option: EmployeeOptionRow }}
+      components={{ Option: EmployeeOptionRow, ...outerComponents }}
       styles={compact ? {
         ...reactSelectStyles,
         control: (base) => ({ ...base, minHeight: '32px', fontSize: '13px' }),
