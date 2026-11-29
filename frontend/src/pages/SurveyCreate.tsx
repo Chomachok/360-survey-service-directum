@@ -44,6 +44,9 @@ export default function SurveyCreate() {
     if (startDate != null && endDate != null && new Date(endDate) <= new Date(startDate)) {
       newErrors.endDate = 'Дата окончания должна быть позже даты начала'
     }
+    if (startDate != null && new Date(startDate).getTime() <= Date.now()) {
+        newErrors.startDate = 'Дата начала не может быть в прошлом'
+    }
     if (!title.trim()) newErrors.title = 'Введите название опроса'
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
