@@ -179,7 +179,7 @@ class TestStatusByDates:
         response = surveys.client.post(f"/api/questions/surveys/{setup.survey_id}",
                                        json={"text": "Вопрос после публикации", "type": "Text",
                                              "required": True, "order": 9})
-        assert response.status_code == 400
+        assert response.status_code == 409
 
     @pytest.mark.xfail(reason="ДЕФЕКТ SURV-7: опрос не должен самовольно становиться активным — "
                               "публикация единственный переводчик в Active", strict=False)
