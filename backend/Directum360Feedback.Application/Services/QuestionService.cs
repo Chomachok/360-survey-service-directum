@@ -41,6 +41,10 @@ public class QuestionService(
     {
         var survey = await surveyRepo.GetByIdAsync(surveyId);
         if (survey == null) throw new Exception("Survey not found");
+        if (survey.Status != SurveyStatus.Draft)
+        {
+            throw new ValidationException("Добавлять вопросы можно только в опросы со статусом \"Черновик\"");
+        }
         var question = mapper.Map<SurveyQuestion>(dto);
         question.SurveyId = surveyId;
         if (dto.Options != null)
