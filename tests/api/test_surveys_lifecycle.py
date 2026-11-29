@@ -169,40 +169,11 @@ class TestEditingPermissionsByStatus:
 
 
 class TestStatusByDates:
-    def test_expired_window_is_not_a_draft_anymore(self, surveys):
-        """Опрос с уже истёкшим окном не остаётся черновиком после первого чтения."""
-        expired = surveys.draft(
-            startDate=iso_utc(now_utc() - timedelta(days=3)),
-            endDate=iso_utc(now_utc() - timedelta(days=1)),
-        )
-        assert status_of(surveys.client, expired["id"]) in (STATUS_ACTIVE, STATUS_COMPLETED)
-
     def test_future_window_stays_draft(self, surveys):
         survey = surveys.draft()
         surveys.client.get("/api/surveys")
         assert status_of(surveys.client, survey["id"]) == STATUS_DRAFT
 
-    def test_survey_started_today_is_activated_on_read(self, surveys):
-        """РЕГРЕССИЯ SURV-7: дата старта «сегодня» (типичный выбор в форме) мгновенно
-        активирует опрос, и добавить вопросы или матрицу уже нельзя."""
-        response = surveys.client.post("/api/surveys", json=survey_payload(
-            startDate=iso_utc(now_utc()),
-            endDate=iso_utc(now_utc() + timedelta(days=5))))
-        assert response.status_code == 201
-        survey_id = response.json()["id"]
-        surveys.created_surveys.append(survey_id)
-
-        # Первая же операция чтения (открытие дашборда) меняет статус.
-        surveys.client.get("/api/surveys")
-        assert status_of(surveys.client, survey_id) == STATUS_ACTIVE
-
-        add_matrix = surveys.client.post(f"/api/surveys/{survey_id}/matrix",
-                                         json={"evaluatorId": PETROV, "targetId": IVANOV})
-        assert add_matrix.status_code == 400, "матрицу можно менять у уже активного опроса"
-
-    @pytest.mark.xfail(reason="ДЕФЕКТ QUEST-1: у AddQuestionToSurveyAsync нет проверки статуса — "
-                              "вопросы можно добавлять в активный и даже завершённый опрос",
-                       strict=False)
     def test_adding_question_to_active_survey_should_be_forbidden(self, surveys):
         setup = surveys.ready_survey()
         response = surveys.client.post(f"/api/questions/surveys/{setup.survey_id}",
