@@ -90,8 +90,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             new Employee { Id = 2, FullName = "Петров Пётр Петрович", Roles = [EmployeeRole.Respondent] ,Email = "petrov@example.com" },
             new Employee { Id = 3, FullName = "Иванова Мария Ивановна", Roles = [EmployeeRole.Respondent], Email = "ivanova@example.com" },
             new Employee { Id = 4, FullName = "Александрова Александра Александровна", Roles = [EmployeeRole.Respondent], Email = "alexsandrovna@example.com" },
-            new Employee { Id = 4, FullName = "Иванов Иван Иванович", Roles = [EmployeeRole.Respondent], Email = "ivanov@qrypty.com" },
-            new Employee { Id = 4, FullName = "Администратор directum360", Roles = [EmployeeRole.Respondent], Email = "direct-admin@qrypty.com" }
+            new Employee { Id = 5, FullName = "Иванов Иван Иванович", Roles = [EmployeeRole.Respondent], Email = "ivanov@qrypty.com" },
+            new Employee { Id = 6, FullName = "Администратор directum360", Roles = [EmployeeRole.Respondent], Email = "direct-admin@qrypty.com" }
         );
 
         // Настройка для Survey (Author и Target)
