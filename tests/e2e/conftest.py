@@ -22,6 +22,29 @@ pytestmark = [pytest.mark.e2e]
 IVANOV = SEED_EMPLOYEES["ivanov"]
 PETROV = SEED_EMPLOYEES["petrov"]
 
+DISABLE_ANIMATIONS_INIT = """
+(() => {
+    const style = document.createElement('style');
+    style.setAttribute('data-test', 'disable-animations');
+    style.textContent = `
+        *, *::before, *::after {
+            animation-duration: 0s !important;
+            animation-delay: 0s !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0s !important;
+            transition-delay: 0s !important;
+            scroll-behavior: auto !important;
+        }
+    `;
+    document.documentElement.appendChild(style);
+})();
+"""
+
+
+def stabilize_page(page: Page) -> None:
+    """Гасит CSS-анимации до первого рендера. Вызывать сразу после new_page()."""
+    page.add_init_script(DISABLE_ANIMATIONS_INIT)
+
 
 def jwt_claims(token: str) -> dict[str, Any]:
     """Разбирает JWT без проверки подписи: нужны unique_name и IsAdmin для localStorage."""
@@ -33,6 +56,23 @@ def jwt_claims(token: str) -> dict[str, Any]:
 @pytest.fixture(scope="session")
 def web_base_url() -> str:
     return WEB_BASE_URL.rstrip("/")
+
+
+@pytest.fixture
+def page(browser) -> Page:
+    """Переопределяем page из pytest-playwright.
+
+    Причины две:
+      * `reduced_motion="reduce"` — браузер отдаёт prefers-reduced-motion: reduce,
+        и CSS-анимации отключаются на уровне медиа-запроса, если в index.css он есть;
+      * `stabilize_page` — страховка для тех анимаций, которые не покрыты медиа-запросом.
+    Оба эффекта нужны до первого goto, поэтому фикстура создаёт контекст сама.
+    """
+    context = browser.new_context(reduced_motion="reduce")
+    page = context.new_page()
+    stabilize_page(page)
+    yield page
+    context.close()
 
 
 @pytest.fixture
@@ -152,8 +192,39 @@ def select_control(page: Page, index: int) -> Locator:
 
 
 def pick_employee(page: Page, name: str, index: int) -> None:
+    """Выбирает сотрудника в react-select по имени.
+
+    index — 0-based номер контрола в DOM (0 = «Шаблон матрицы»,
+    1 = «Кого оценивают», 2 = «Кто оценивает»).
+
+    Клик по опции откладывается до стабилизации её bbox между двумя
+    animation frames: react-select перерисовывает список после ввода
+    и после открытия меню, и без явного ожидания Playwright ретраит
+    клик 30 секунд с ошибкой 'element is not stable'.
+    """
     select_control(page, index).click()
-    page.get_by_role("option", name=name, exact=True).click()
+
+    option = page.get_by_role("option", name=name, exact=True)
+    option.wait_for(state="visible", timeout=10_000)
+
+    page.wait_for_function(
+        """(name) => {
+            const el = [...document.querySelectorAll('[role=option]')]
+                .find(o => o.getAttribute('aria-label') === name);
+            if (!el) return false;
+            const r1 = el.getBoundingClientRect();
+            return new Promise(resolve => requestAnimationFrame(() => {
+                const r2 = el.getBoundingClientRect();
+                resolve(
+                    r1.top === r2.top && r1.left === r2.left &&
+                    r1.width === r2.width && r1.height === r2.height
+                );
+            }));
+        }""",
+        arg=name,
+        timeout=10_000,
+    )
+    option.click()
 
 
 def matrix_list_mode(page: Page) -> None:
