@@ -86,12 +86,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         // Seed данные для Employee
         modelBuilder.Entity<Employee>().HasData(
-            new Employee { Id = 1, FullName = "Иванов Иван Иванович", Roles = [EmployeeRole.Respondent], Email = "ivanov@example.com" },
+            new Employee { Id = 1, FullName = "Иванов Иван Иванович", Roles = [EmployeeRole.Respondent], Email = "ivanov@qrypty.com" },
             new Employee { Id = 2, FullName = "Петров Пётр Петрович", Roles = [EmployeeRole.Respondent] ,Email = "petrov@example.com" },
             new Employee { Id = 3, FullName = "Иванова Мария Ивановна", Roles = [EmployeeRole.Respondent], Email = "ivanova@example.com" },
             new Employee { Id = 4, FullName = "Александрова Александра Александровна", Roles = [EmployeeRole.Respondent], Email = "alexsandrovna@example.com" },
-            new Employee { Id = 5, FullName = "Иванов Иван Иванович", Roles = [EmployeeRole.Respondent], Email = "ivanov@qrypty.com" },
-            new Employee { Id = 6, FullName = "Администратор directum360", Roles = [EmployeeRole.Respondent], Email = "direct-admin@qrypty.com" }
+            new Employee { Id = 5, FullName = "Администратор directum360", Roles = [EmployeeRole.Respondent, EmployeeRole.Administrator,], Email = "direct-admin@qrypty.com" }
         );
 
         // Настройка для Survey (Author и Target)
@@ -432,7 +431,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<Employee>().HasData(
             new Employee
             {
-                Id = 5, 
+                Id = 6, 
                 FullName = "Администратор",
                 Email = "admin@directum360.ru",
                 Roles = new List<EmployeeRole>
@@ -448,7 +447,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<Employee>().HasData(
             new Employee
             {
-                Id = 6, 
+                Id = 7, 
                 FullName = "Системный администратор",
                 Email = "sysadmin@directum360.ru",
                 Roles = new List<EmployeeRole>
