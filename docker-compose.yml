@@ -13,19 +13,20 @@ services:
       ConnectionStrings__DefaultConnection: "Data Source=/app/data/directum360.db"
       BaseUrl: "${BASE_URL:-http://localhost:8080}"
       JwtSettings__Secret: "${JWT_SECRET:-development-only-secret-change-this-123456}"
-      SmtpSettings__Host: "mailpit"
-      SmtpSettings__Port: "1025"
+      SmtpSettings__Host: "mailrouter"
+      SmtpSettings__Port: "2525"
       SmtpSettings__EnableSsl: "false"
       SmtpSettings__Username: ""
       SmtpSettings__Password: ""
-      SmtpSettings__FromEmail: "noreply@directum360.ru"
+      SmtpSettings__FromEmail: "direct-no-reply@qrypty.com"
       SmtpSettings__FromName: "Directum360 Feedback"
     ports:
       - "${BIND_IP:-0.0.0.0}:5223:8080"
     volumes:
       - backend-data:/app/data
     depends_on:
-      - mailpit
+      - mailrouter
+      - mailpit-dev
     restart: unless-stopped
     networks:
       - directum-network
@@ -45,22 +46,39 @@ services:
       - directum-network
     mem_limit: 256m
 
-  mailpit:
-    image: axllent/mailpit:latest
-    container_name: directum-mailpit
+  mailpit-dev:
+      image: axllent/mailpit:latest
+      container_name: directum-mailpit-dev
+      ports:
+        - "${BIND_IP:-0.0.0.0}:1025:1025"
+        - "${BIND_IP:-0.0.0.0}:8025:8025"
+      volumes:
+        - mailpit-dev-data:/data
+      networks:
+        - directum-network
+      mem_limit: 128m
+
+  mailrouter:
+    build:
+      context: ./mailrouter
+      dockerfile: Dockerfile
+    container_name: directum-mailrouter
     ports:
-      - "${BIND_IP:-0.0.0.0}:1025:1025"
-      - "${BIND_IP:-0.0.0.0}:8025:8025"
+      - "${BIND_IP:-0.0.0.0}:2525:2525"
+      - "${BIND_IP:-0.0.0.0}:8081:8080"
     volumes:
-      - mailpit-data:/data
-    restart: unless-stopped
+      - ./mailrouter/mailrouter.conf:/app/mailrouter.conf:ro
+      - mailrouter-data:/app/data
     networks:
       - directum-network
+    depends_on:
+      - mailpit-dev
     mem_limit: 128m
 
 volumes:
   backend-data:
-  mailpit-data:
+  mailpit-dev-data:
+  mailrouter-data:
 
 networks:
   directum-network:
