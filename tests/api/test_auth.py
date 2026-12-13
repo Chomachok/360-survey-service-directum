@@ -96,7 +96,7 @@ class TestVerifyCode:
         assert response.json()["isAdmin"] is False
 
     def test_wrong_code_rejected(self, api):
-        response = api.post("/api/auth/verify", json={"email": ADMIN_EMAIL, "code": "000000"})
+        response = api.post("/api/auth/verify", json={"email": ADMIN_EMAIL, "code": "111111"})
         assert response.status_code == 400
         assert "Неверный" in message_text(response) or "код" in message_text(response).lower()
 
