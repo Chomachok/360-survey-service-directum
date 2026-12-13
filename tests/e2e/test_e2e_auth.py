@@ -66,7 +66,7 @@ class TestLoginPage:
         login_form.get_by_placeholder("ivanov@example.com").fill(RESPONDENT_EMAIL)
         login_form.get_by_role("button", name="Получить код").click()
         expect(login_form.get_by_placeholder("123456")).to_be_visible()
-        login_form.get_by_placeholder("123456").fill("000000")
+        login_form.get_by_placeholder("123456").fill("111111")
         login_form.get_by_role("button", name="Войти").click()
         # UI показывает текст сервера, а не свою заглушку «Неверный код»
         toast("Неверный или уже использованный код")
