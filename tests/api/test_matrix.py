@@ -65,17 +65,6 @@ class TestAddMatrixItem:
         assert response.status_code == 400
         assert "Опрос не найден" in message_text(response)
 
-    def test_duplicate_pair_is_allowed(self, surveys):
-        """ДЕФЕКТ MATRIX-1: одна пара «оценивающий→оцениваемый» может быть добавлена
-        несколько раз — респондент получает дубли ссылок, а в результатах появляются
-        одинаковые оценщики."""
-        survey = surveys.draft()
-        first = surveys.add_matrix_item(survey["id"], PETROV, IVANOV)
-        second = surveys.add_matrix_item(survey["id"], PETROV, IVANOV)
-        assert first["id"] != second["id"]
-        rows = list_matrix(surveys.client, survey["id"])
-        assert len(rows) == 2
-
     @pytest.mark.xfail(reason="ДЕФЕКТ MATRIX-1: нужна проверка уникальности пары "
                               "(SurveyId, EvaluatorId, TargetId)", strict=False)
     def test_duplicate_pair_should_be_rejected(self, surveys):
