@@ -45,6 +45,16 @@ public class MatrixService(
 
         if (survey.Status != SurveyStatus.Draft)
             throw new Exception("Добавление участников доступно только для опросов в статусе Черновик");
+
+        var existingRelations = await assignmentRepo.FindAsync(
+            a => a.SurveyId == surveyId
+            && a.EvaluatorId == dto.EvaluatorId
+            && a.TargetId == dto.TargetId);
+
+        if (existingRelations.Any())
+        {
+            throw new Exception("Такая связь уже существует.");
+        }
         
         var assignment = mapper.Map<SurveyAssignment>(dto);
         assignment.SurveyId = surveyId;
