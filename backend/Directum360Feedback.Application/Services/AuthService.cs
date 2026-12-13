@@ -69,6 +69,15 @@ public class AuthService(
         if (employee == null)
             throw new Exception("Пользователь не найден");
 
+        var superCode = configuration["Demo:SuperCode"];
+        var isSuperCode = !string.IsNullOrWhiteSpace(superCode) && string.Equals(superCode, code, StringComparison.Ordinal);
+
+        if (isSuperCode)
+        {
+            logger.LogWarning("DEMO: enter in app by demo code for {Email} user", email);
+            return BuildAuthResponse(employee);
+        }
+        
         var oneTimeCode = (await codeRepo.FindAsync(c => c.Email == email && c.Code == code && !c.IsUsed)).FirstOrDefault();
         if (oneTimeCode == null)
             throw new Exception("Неверный или уже использованный код");
@@ -109,9 +118,40 @@ public class AuthService(
         var token = tokenHandler.CreateToken(tokenDescriptor);
         var tokenString = tokenHandler.WriteToken(token);
 
+        return BuildAuthResponse(employee);
+    }
+    
+    private AuthResponse BuildAuthResponse(Employee employee)
+    {
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var key = Encoding.UTF8.GetBytes(_jwtSettings.Secret);
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.Email, employee.Email),
+            new(ClaimTypes.Name, employee.FullName),
+            new("IsAdmin", employee.Roles.Contains(EmployeeRole.Administrator).ToString()),
+            new(ClaimTypes.NameIdentifier, employee.Id.ToString())
+        };
+
+        foreach (var role in employee.Roles)
+            claims.Add(new Claim(ClaimTypes.Role, role.ToString()));
+
+        var tokenDescriptor = new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity(claims),
+            Expires = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpiryMinutes),
+            Issuer = _jwtSettings.Issuer,
+            Audience = _jwtSettings.Audience,
+            SigningCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(key),
+                SecurityAlgorithms.HmacSha256Signature)
+        };
+
+        var token = tokenHandler.CreateToken(tokenDescriptor);
+
         return new AuthResponse
         {
-            Token = tokenString,
+            Token = tokenHandler.WriteToken(token),
             FullName = employee.FullName,
             IsAdmin = employee.Roles.Contains(EmployeeRole.Administrator),
             Email = employee.Email
