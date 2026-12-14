@@ -8,6 +8,7 @@ using Directum360Feedback.Infrastructure;
 using Directum360Feedback.Infrastructure.Data;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -52,7 +53,7 @@ builder.Services.AddSwaggerGen(options =>
         BearerFormat = "JWT",
         Description = "Вставьте ваш JWT токен в поле ниже. Префикс 'Bearer' добавится автоматически."
     });
-    
+
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
         {
@@ -107,10 +108,33 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers().RequireAuthorization();
 
+// ── Автоприменение миграций ──────────────────────────────────────
 using (var scope = app.Services.CreateScope())
 {
-    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    context.Database.EnsureCreated();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var pending = db.Database.GetPendingMigrations().ToList();
+        if (pending.Count > 0)
+        {
+            logger.LogInformation(
+                "Применяю {Count} миграций: {Migrations}",
+                pending.Count, string.Join(", ", pending));
+        }
+
+        db.Database.Migrate();
+
+        logger.LogInformation(
+            "Миграции применены. Всего в БД: {Count}",
+            db.Database.GetAppliedMigrations().Count());
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Ошибка применения миграций при старте приложения");
+        throw;
+    }
 }
 
 app.Run();
