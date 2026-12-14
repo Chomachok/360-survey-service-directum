@@ -104,6 +104,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .WithMany()
             .HasForeignKey(s => s.TargetId)
             .OnDelete(DeleteBehavior.Restrict);
+        
+        modelBuilder.Entity<SurveyAssignment>()
+            .HasOne(a => a.Survey)
+            .WithMany(s => s.Assignments)
+            .HasForeignKey(a => a.SurveyId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<SurveyQuestion>()
+            .HasOne(q => q.Survey)
+            .WithMany(s => s.Questions)
+            .HasForeignKey(q => q.SurveyId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Answer>()
+            .HasOne(a => a.Assignment)
+            .WithMany(a => a.Answers)
+            .HasForeignKey(a => a.AssignmentId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // Seed данные для QuestionTemplate (существующие)
         modelBuilder.Entity<QuestionTemplate>().HasData(
@@ -409,7 +427,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         );
 
         modelBuilder.Entity<RespondentTemplateItem>().HasData(
-            new { Id = 1, TemplateId = 1, EmployeeId = (int?)null, Role = AssessmentRole.SelfAssessment, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
             new { Id = 2, TemplateId = 1, EmployeeId = (int?)1, Role = AssessmentRole.Manager, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
             new { Id = 3, TemplateId = 1, EmployeeId = (int?)2, Role = AssessmentRole.Colleague, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
             new { Id = 4, TemplateId = 1, EmployeeId = (int?)3, Role = AssessmentRole.Colleague, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
