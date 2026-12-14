@@ -80,7 +80,7 @@ namespace Directum360Feedback.Infrastructure.Migrations
                         new
                         {
                             Id = 1,
-                            CreatedAt = new DateTime(2026, 11, 3, 9, 44, 31, 440, DateTimeKind.Utc).AddTicks(4269),
+                            CreatedAt = new DateTime(2026, 12, 14, 12, 57, 55, 28, DateTimeKind.Utc).AddTicks(9231),
                             Email = "ivanov@example.com",
                             FullName = "Иванов Иван Иванович",
                             Roles = "[\"Respondent\"]"
@@ -88,7 +88,7 @@ namespace Directum360Feedback.Infrastructure.Migrations
                         new
                         {
                             Id = 2,
-                            CreatedAt = new DateTime(2026, 11, 3, 9, 44, 31, 440, DateTimeKind.Utc).AddTicks(4287),
+                            CreatedAt = new DateTime(2026, 12, 14, 12, 57, 55, 28, DateTimeKind.Utc).AddTicks(9255),
                             Email = "petrov@example.com",
                             FullName = "Петров Пётр Петрович",
                             Roles = "[\"Respondent\"]"
@@ -96,7 +96,7 @@ namespace Directum360Feedback.Infrastructure.Migrations
                         new
                         {
                             Id = 3,
-                            CreatedAt = new DateTime(2026, 11, 3, 9, 44, 31, 440, DateTimeKind.Utc).AddTicks(4291),
+                            CreatedAt = new DateTime(2026, 12, 14, 12, 57, 55, 28, DateTimeKind.Utc).AddTicks(9259),
                             Email = "ivanova@example.com",
                             FullName = "Иванова Мария Ивановна",
                             Roles = "[\"Respondent\"]"
@@ -104,7 +104,7 @@ namespace Directum360Feedback.Infrastructure.Migrations
                         new
                         {
                             Id = 4,
-                            CreatedAt = new DateTime(2026, 11, 3, 9, 44, 31, 440, DateTimeKind.Utc).AddTicks(4294),
+                            CreatedAt = new DateTime(2026, 12, 14, 12, 57, 55, 28, DateTimeKind.Utc).AddTicks(9263),
                             Email = "alexsandrovna@example.com",
                             FullName = "Александрова Александра Александровна",
                             Roles = "[\"Respondent\"]"
@@ -112,7 +112,7 @@ namespace Directum360Feedback.Infrastructure.Migrations
                         new
                         {
                             Id = 5,
-                            CreatedAt = new DateTime(2026, 11, 3, 9, 44, 31, 442, DateTimeKind.Utc).AddTicks(8030),
+                            CreatedAt = new DateTime(2026, 12, 14, 12, 57, 55, 31, DateTimeKind.Utc).AddTicks(8323),
                             Email = "admin@directum360.ru",
                             FullName = "Администратор",
                             Roles = "[\"Administrator\",\"Respondent\",\"SurveyAuthor\"]"
@@ -120,7 +120,7 @@ namespace Directum360Feedback.Infrastructure.Migrations
                         new
                         {
                             Id = 6,
-                            CreatedAt = new DateTime(2026, 11, 3, 9, 44, 31, 442, DateTimeKind.Utc).AddTicks(8057),
+                            CreatedAt = new DateTime(2026, 12, 14, 12, 57, 55, 31, DateTimeKind.Utc).AddTicks(8364),
                             Email = "sysadmin@directum360.ru",
                             FullName = "Системный администратор",
                             Roles = "[\"SystemAdministrator\",\"Administrator\",\"Respondent\",\"SurveyAuthor\"]"
@@ -192,7 +192,7 @@ namespace Directum360Feedback.Infrastructure.Migrations
                         new
                         {
                             Id = 1,
-                            CreatedAt = new DateTime(2026, 11, 3, 9, 44, 31, 442, DateTimeKind.Utc).AddTicks(1469),
+                            CreatedAt = new DateTime(2026, 12, 14, 12, 57, 55, 30, DateTimeKind.Utc).AddTicks(9945),
                             Name = "Общая производительность команды",
                             Options = "[\"Отлично\",\"Хорошо\",\"Средне\",\"Плохо\",\"Ужасно\"]",
                             Text = "Как вы оцениваете общую производительность команды?",
@@ -201,7 +201,7 @@ namespace Directum360Feedback.Infrastructure.Migrations
                         new
                         {
                             Id = 2,
-                            CreatedAt = new DateTime(2026, 11, 3, 9, 44, 31, 442, DateTimeKind.Utc).AddTicks(1477),
+                            CreatedAt = new DateTime(2026, 12, 14, 12, 57, 55, 30, DateTimeKind.Utc).AddTicks(9949),
                             Name = "Обратная связь",
                             Text = "Пожалуйста, оставьте дополнительные комментарии.",
                             Type = 0
