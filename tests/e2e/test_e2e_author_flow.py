@@ -240,9 +240,10 @@ class TestRespondentView:
 # ---------------------------------------------------------------------------
 def _open_as_respondent(browser, respondent_api, token: str) -> Page:
     """Открывает анкету под респондентом в отдельном контексте браузера."""
-    from conftest import jwt_claims
-    context = browser.new_context()
+    from conftest import jwt_claims, stabilize_page
+    context = browser.new_context(reduced_motion="reduce")
     page = context.new_page()
+    stabilize_page(page)
     page.goto(f"{WEB_BASE_URL}/login")
     claims = jwt_claims(respondent_api.token)
     page.evaluate(

@@ -17,6 +17,7 @@ import UserLayout from './components/UserLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
 import UserRoute from './components/UserRoute'
+import SurveyPreview from './pages/SurveyPreview'
 
 function App() {
   return (
@@ -42,6 +43,7 @@ function App() {
               <Route path="/survey-templates" element={<SurveyTemplates />} />
               <Route path="/respondent-templates" element={<RespondentTemplates />} />
               <Route path="/survey/:id/matrix" element={<Matrix />} />
+              <Route path="/survey/:id/preview" element={<SurveyPreview />} />
               <Route path="/survey/:id/results" element={<Results />} />
               <Route path="/import" element={<ImportEmployees />} />
             </Route>

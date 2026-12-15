@@ -30,6 +30,7 @@ import {
   GripVertical,
   FileText,
   FilePlus,
+  Eye,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
@@ -667,14 +668,23 @@ export default function QuestionBuilder() {
             )}
           </div>
 
-          {/* Кнопка перехода к матрице */}
-          <button
-            onClick={() => navigate(`/survey/${surveyId}/matrix`)}
-            className="btn-primary w-full flex items-center justify-center space-x-2 animate-fadeInUp mt-6"
-          >
-            <ArrowRight size={18} />
-            <span>Перейти к матрице</span>
-          </button>
+          {/* Навигация */}
+          <div className="mt-6 space-y-3">
+            <button
+              onClick={() => navigate(`/survey/${surveyId}/matrix`)}
+              className="btn-primary w-full flex items-center justify-center space-x-2 animate-fadeInUp"
+            >
+              <ArrowRight size={18} />
+              <span>Перейти к матрице</span>
+            </button>
+            <button
+              onClick={() => navigate(`/survey/${surveyId}/preview`)}
+              className="btn-secondary w-full flex items-center justify-center space-x-2 animate-fadeInUp"
+            >
+              <Eye size={18} />
+              <span>Предпросмотр опроса</span>
+            </button>
+          </div>
         </div>
 
         {/* Список вопросов */}
@@ -696,7 +706,7 @@ export default function QuestionBuilder() {
               </div>
             </div>
 
-            {questions?.length === 0 ? (
+            {!questions || questions.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 <p>В опросе пока нет вопросов</p>
                 <p className="text-sm">Добавьте первый вопрос с помощью формы слева</p>
@@ -711,8 +721,8 @@ export default function QuestionBuilder() {
                   items={questions.map((q) => q.id)}
                   strategy={verticalListSortingStrategy}
                 >
-                  {questions
-                    ?.sort((a, b) => a.order - b.order)
+                  {[...questions]
+                    .sort((a, b) => a.order - b.order)
                     .map((q, index) => (
                       <SortableQuestionItem
                         key={q.id}
