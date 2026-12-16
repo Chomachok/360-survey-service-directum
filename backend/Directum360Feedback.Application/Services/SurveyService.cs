@@ -18,6 +18,7 @@ public class SurveyService(
     IRepository<SurveyTemplate> surveyTemplateRepo,
     IRepository<SurveyTemplateQuestion> templateQuestionRepo,
     IRepository<SurveyAssignment> assignmentRepo,
+    IRepository<Answer> answerRepo,
     IMapper mapper,
     IConfiguration configuration,
     IServiceScopeFactory scopeFactory)
@@ -166,11 +167,28 @@ public class SurveyService(
     public async Task DeleteSurveyAsync(int id)
     {
         var survey = await surveyRepo.GetByIdAsync(id);
-        if (survey != null)
+        if (survey == null)
+            return;
+
+        // Answers reference questions with DeleteBehavior.Restrict, so remove
+        // dependent records explicitly before deleting the survey itself.
+        var assignments = await assignmentRepo.FindAsync(a => a.SurveyId == id);
+        foreach (var assignment in assignments)
         {
-            surveyRepo.Delete(survey);
-            await surveyRepo.SaveChangesAsync();
+            var answers = await answerRepo.FindAsync(a => a.AssignmentId == assignment.Id);
+            foreach (var answer in answers)
+                answerRepo.Delete(answer);
         }
+
+        foreach (var assignment in assignments)
+            assignmentRepo.Delete(assignment);
+
+        var questions = await surveyQuestionRepo.FindAsync(q => q.SurveyId == id);
+        foreach (var question in questions)
+            surveyQuestionRepo.Delete(question);
+
+        surveyRepo.Delete(survey);
+        await answerRepo.SaveChangesAsync();
     }
 
     public async Task<SurveyDto> CompleteSurveyAsync(int id)
